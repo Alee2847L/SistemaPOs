@@ -73,6 +73,17 @@ $colores = [
                 </button>
             </form>
             <?php endforeach; ?>
+
+            <?php if (esAdminSesion() && in_array('reportes', $_SESSION['modulos_plan'] ?? [])): ?>
+            <!-- Reportes: compara todas las empresas, por eso también vive aquí -->
+            <a href="views/reportes.php" class="group w-full text-left bg-white p-6 rounded-2xl border border-dashed border-indigo-300 shadow-sm hover:shadow-md hover:border-indigo-500 transition flex flex-col gap-4">
+                <div class="h-36 w-full flex items-center justify-center bg-indigo-50 rounded-xl text-6xl">📊</div>
+                <div>
+                    <h2 class="font-bold text-lg text-slate-900">Reportes</h2>
+                    <p class="text-sm text-slate-500">Vendedores, empresas, productos y puntaje</p>
+                </div>
+            </a>
+            <?php endif; ?>
         </div>
     </main>
 

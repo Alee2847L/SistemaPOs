@@ -36,6 +36,12 @@ $hayEmpresas = usaMultiEmpresa($pdo);
 <body class="bg-slate-50 text-slate-800 antialiased viz-root">
 <div class="p-4 sm:p-6 max-w-[1400px] mx-auto">
 
+    <!-- Volver (solo cuando se abre como página completa, no dentro del visor del index) -->
+    <a id="btn-volver" href="../index.php" class="hidden mb-4 inline-flex items-center gap-2 text-sm font-semibold text-blue-600 hover:text-blue-700">
+        <i class="fa-solid fa-arrow-left"></i> Volver
+    </a>
+    <script>if (window.self === window.top) document.getElementById('btn-volver').classList.remove('hidden');</script>
+
     <!-- Pestañas -->
     <div class="flex flex-wrap gap-2 mb-4">
         <button class="tab-btn activo px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-slate-200" data-tab="vendedores"><i class="fa-solid fa-user-tie"></i> Vendedores</button>
