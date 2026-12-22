@@ -64,6 +64,9 @@ try {
     die("Error crítico de conexión: " . $e->getMessage());
 }
 
+// Soporte multi-empresa (empresas, módulos por empresa, cajas separadas)
+require_once __DIR__ . '/empresa_helper.php';
+
 // Función helper para verificar roles (se mantiene intacta para tu sistema)
 function verificarAcceso($rolRequerido = null) {
     if (!isset($_SESSION['usuario_id'])) {

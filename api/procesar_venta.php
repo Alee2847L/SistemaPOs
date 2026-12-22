@@ -284,6 +284,7 @@ try {
         ]);
 
         $ventaId = $pdo->lastInsertId();
+        marcarEmpresa($pdo, 'ventas', 'id_transaccion', $ventaId);
     }
 
     // 5. Guardar Detalles y Descontar Stock
@@ -367,6 +368,7 @@ try {
         ]);
 
         $contrato_id = $pdo->lastInsertId();
+        marcarEmpresa($pdo, 'contratos', 'id', $contrato_id);
 
         // Redondeo a centavos: cada cuota se calcula a 2 decimales y la última
         // absorbe la diferencia, para que la suma cuadre exacto con total_credito.

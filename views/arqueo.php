@@ -45,7 +45,7 @@ try {
                v.cliente_codigo_bp, v.total, v.monto_efectivo, v.monto_tarjeta, v.fecha_venta as fecha, v.metodo_pago, v.cambio_entregado, u.nombre as cajero
         FROM ventas v
         JOIN usuarios u ON v.usuario_id = u.id
-        WHERE v.estado_caja = 'abierta' OR v.estado_caja IS NULL
+        WHERE (v.estado_caja = 'abierta' OR v.estado_caja IS NULL)" . filtroEmpresa('v') . "
     ");
     $ventasHoy = $stmtVentas->fetchAll(PDO::FETCH_ASSOC);
 
@@ -64,7 +64,7 @@ try {
         LEFT JOIN contratos co ON tr.contrato_id = co.id
         LEFT JOIN clientes c ON co.codigo_bp = c.codigo_bp
         LEFT JOIN usuarios u ON tr.usuario_id = u.id
-        WHERE tr.estado_caja = 'abierta' OR tr.estado_caja IS NULL
+        WHERE (tr.estado_caja = 'abierta' OR tr.estado_caja IS NULL)" . filtroEmpresa('tr') . "
     ");
     $recaudosHoy = $stmtRecaudos->fetchAll(PDO::FETCH_ASSOC);
 
@@ -101,7 +101,7 @@ try {
     $stmtPrestamosHoy = $pdo->query("
         SELECT COUNT(*) AS cantidad, COALESCE(SUM(monto_financiar), 0) AS total
         FROM contratos
-        WHERE tipo_contrato = 'prestamo' AND (estado_caja = 'abierta' OR estado_caja IS NULL)
+        WHERE tipo_contrato = 'prestamo' AND (estado_caja = 'abierta' OR estado_caja IS NULL)" . filtroEmpresa() . "
     ");
     $rowPrestamosHoy = $stmtPrestamosHoy->fetch(PDO::FETCH_ASSOC);
     $prestamosHoyCantidad = (int)($rowPrestamosHoy['cantidad'] ?? 0);
@@ -113,7 +113,7 @@ try {
     $stmtAnulHoy = $pdo->query("
         SELECT COUNT(*) AS cantidad, COALESCE(SUM(monto_restaurado), 0) AS total
         FROM anulaciones_prestamo
-        WHERE (estado_caja = 'abierta' OR estado_caja IS NULL)
+        WHERE (estado_caja = 'abierta' OR estado_caja IS NULL)" . filtroEmpresa() . "
     ");
     $rowAnulHoy = $stmtAnulHoy->fetch(PDO::FETCH_ASSOC);
     $anulacionesHoyCantidad = (int)($rowAnulHoy['cantidad'] ?? 0);
@@ -176,18 +176,19 @@ if (isset($_POST['accion']) && ($_POST['accion'] === 'hacer_cierre' || $_POST['a
                 $cantidadTransacciones,
                 json_encode($transaccionesHoy)
             ]);
+            marcarEmpresa($pdo, 'cierres_caja', 'id', $pdo->lastInsertId());
 
             // Actualizar estados a 'cerrada' tanto en ventas como en recaudos
-            $pdo->query("UPDATE ventas SET estado_caja = 'cerrada' WHERE estado_caja = 'abierta' OR estado_caja IS NULL");
-            $pdo->query("UPDATE transacciones_recaudo SET estado_caja = 'cerrada' WHERE estado_caja = 'abierta' OR estado_caja IS NULL");
+            $pdo->query("UPDATE ventas SET estado_caja = 'cerrada' WHERE (estado_caja = 'abierta' OR estado_caja IS NULL)" . filtroEmpresa());
+            $pdo->query("UPDATE transacciones_recaudo SET estado_caja = 'cerrada' WHERE (estado_caja = 'abierta' OR estado_caja IS NULL)" . filtroEmpresa());
 
             // Lo mismo para el panel informativo de préstamos/anulaciones: al cerrar
             // caja, el conteo del día vuelve a 0 hasta el próximo préstamo/anulación.
             try {
-                $pdo->query("UPDATE contratos SET estado_caja = 'cerrada' WHERE tipo_contrato = 'prestamo' AND (estado_caja = 'abierta' OR estado_caja IS NULL)");
+                $pdo->query("UPDATE contratos SET estado_caja = 'cerrada' WHERE tipo_contrato = 'prestamo' AND (estado_caja = 'abierta' OR estado_caja IS NULL)" . filtroEmpresa());
             } catch (Exception $e) { /* columna/tabla aún no migrada; se ignora */ }
             try {
-                $pdo->query("UPDATE anulaciones_prestamo SET estado_caja = 'cerrada' WHERE (estado_caja = 'abierta' OR estado_caja IS NULL)");
+                $pdo->query("UPDATE anulaciones_prestamo SET estado_caja = 'cerrada' WHERE (estado_caja = 'abierta' OR estado_caja IS NULL)" . filtroEmpresa());
             } catch (Exception $e) { /* columna/tabla aún no migrada; se ignora */ }
 
             $pdo->commit();
@@ -216,7 +217,7 @@ if (isset($_POST['accion']) && ($_POST['accion'] === 'hacer_cierre' || $_POST['a
 $transacciones = $transaccionesHoy;
 $totalVentasDia = $granTotalSistema;
 
-$historialCierres = $pdo->query("SELECT c.*, u.nombre as admin_cierra FROM cierres_caja c JOIN usuarios u ON c.usuario_id = u.id ORDER BY c.fecha_cierre DESC");
+$historialCierres = $pdo->query("SELECT c.*, u.nombre as admin_cierra FROM cierres_caja c JOIN usuarios u ON c.usuario_id = u.id WHERE 1=1" . filtroEmpresa('c') . " ORDER BY c.fecha_cierre DESC");
 
 // --- OBTENER EL NOMBRE DE LA EMPRESA DESDE LA BD ---
 $nombre_empresa = "INVERSIONES J.A"; // Valor por defecto
@@ -231,6 +232,7 @@ try {
 } catch (Exception $e) {
     // Si ocurre algún error o la tabla no existe, se mantiene el valor por defecto
 }
+if (!empty($_SESSION['empresa_nombre'])) $nombre_empresa = htmlspecialchars($_SESSION['empresa_nombre']);
 
 ?>
 <!DOCTYPE html>

@@ -96,6 +96,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $metodoOriginal,
             $cambioentregado,
         ]);
+        marcarEmpresa($pdo, 'ventas', 'id_transaccion', $pdo->lastInsertId());
 
         // 6. Verificar si la venta fue a crédito y calcular el valor del contrato (monto_abonado - monto_recibido)
         $esCredito = false;

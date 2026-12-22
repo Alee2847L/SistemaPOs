@@ -98,6 +98,7 @@ try {
     ");
     $stmtRecaudo->execute([$id_contrato, $usuario_id, $total_abonado, $tipoPago, $montoEfectivo, $montoTarjeta]);
     $recaudo_id = $pdo->lastInsertId();
+    marcarEmpresa($pdo, 'transacciones_recaudo', 'id', $recaudo_id);
 
     // 3. Actualizar cada cuota seleccionada consultando su monto real de la base de
     // datos y vinculándola al recaudo_id. Si la empresa tiene activado el recargo por

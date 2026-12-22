@@ -19,6 +19,30 @@ if (!isset($_SESSION['usuario_id'])) {
     exit;
 }
 
+// --- MULTI-EMPRESA ---
+require_once 'config/empresa_helper.php';
+$empresas = empresasDisponibles($pdo);
+
+if (!empty($empresas)) {
+    // Volver al selector
+    if (isset($_GET['cambiar_empresa'])) {
+        limpiarEmpresa();
+        header("Location: index.php");
+        exit;
+    }
+    // Eligió una empresa
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['empresa_id'])) {
+        seleccionarEmpresa($pdo, (int)$_POST['empresa_id']);
+        header("Location: index.php");
+        exit;
+    }
+    // Aún no ha elegido: mostrar las tarjetas de empresas
+    if (empresaActualId() === null) {
+        require __DIR__ . '/views/seleccionar_empresa.php';
+        exit;
+    }
+}
+
 $es_admin = (isset($_SESSION['usuario_rol']) && (strtolower($_SESSION['usuario_rol']) === 'admin' || strtolower($_SESSION['usuario_rol']) === 'administrador'));
 $rolActual = strtolower($_SESSION['usuario_rol'] ?? 'vendedor');
 $es_cobrador = ($rolActual === 'cobrador');
@@ -37,6 +61,10 @@ try {
     }
 } catch (Exception $e) {
     // Si ocurre algún error o la tabla no existe, se mantiene el valor por defecto
+}
+// Con multi-empresa, el encabezado muestra la empresa elegida
+if (!empty($_SESSION['empresa_nombre'])) {
+    $nombre_empresa = htmlspecialchars($_SESSION['empresa_nombre']);
 }
 ?>
 <!DOCTYPE html>
@@ -100,6 +128,11 @@ try {
             <span class="text-xs sm:text-sm text-slate-600 truncate max-w-[200px] sm:max-w-none">
                 Hola, <strong class="text-slate-800"><?php echo htmlspecialchars($_SESSION['usuario_nombre'] ?? 'Usuario'); ?></strong>
             </span>
+            <?php if (!empty($empresas)): ?>
+            <a href="index.php?cambiar_empresa=1" class="text-xs sm:text-sm font-medium text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-xl transition whitespace-nowrap flex items-center gap-1.5">
+                <i class="fa-solid fa-building text-xs"></i> Cambiar empresa
+            </a>
+            <?php endif; ?>
             <button onclick="cerrarSesion()" class="text-xs sm:text-sm font-medium text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-xl transition whitespace-nowrap flex items-center gap-1.5">
                 <i class="fa-solid fa-power-off text-xs"></i> Cerrar Sesión
             </button>
@@ -281,6 +314,23 @@ try {
                             <h3 class="font-bold text-slate-900 group-hover:text-rose-600 transition text-sm sm:text-base truncate">Usuarios</h3>
                             <p class="desc-modulo text-slate-500 text-xs mt-0.5 hidden lg:block truncate">Administrar accesos.</p>
                         </div>
+                    </div>
+                    <?php endif; ?>
+
+                    <!-- CRÉDITO DE TERRENOS (Vauhaus) - módulo en construcción -->
+                    <?php if (in_array('terrenos', $modulos_activos)): ?>
+                    <div class="tarjeta-menu group bg-white p-5 rounded-2xl border border-dashed border-amber-300 shadow-xs flex items-center lg:flex-col lg:justify-between gap-4 opacity-80 cursor-not-allowed" title="Crédito de Terrenos (en construcción)">
+                        <div class="icono-modulo w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg shrink-0">🏡</div>
+                        <div class="texto-menu flex-1 lg:w-full overflow-hidden">
+                            <h3 class="font-bold text-slate-900 text-sm sm:text-base truncate">Crédito de Terrenos</h3>
+                            <p class="desc-modulo text-amber-600 text-xs mt-0.5 hidden lg:block truncate">Módulo en construcción.</p>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+
+                    <?php if (!empty($empresas) && empty($modulos_activos)): ?>
+                    <div class="col-span-full bg-white p-6 rounded-2xl border border-slate-200 text-center text-sm text-slate-500">
+                        No tienes módulos asignados en esta empresa. Pide acceso a tu administrador.
                     </div>
                     <?php endif; ?>
 

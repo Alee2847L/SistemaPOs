@@ -90,6 +90,7 @@ if (isset($_GET['accion']) && $_GET['accion'] == 'anular' && isset($_GET['id']))
                     -$montoTarjetaOrig
                 ]);
                 $nuevoAnulacionId = $pdo->lastInsertId();
+                marcarEmpresa($pdo, 'transacciones_recaudo', 'id', $nuevoAnulacionId);
 
                 // 5. Regresar todas las cuotas asociadas a este recaudo a estado PENDIENTE
                 $stmtRevertirCuotas = $pdo->prepare("
@@ -130,7 +131,7 @@ $sql = "
     LEFT JOIN clientes c ON co.codigo_bp = c.codigo_bp
     LEFT JOIN usuarios u ON tr.usuario_id = u.id
     WHERE 1=1
-";
+" . filtroEmpresa('tr');
 $params = [];
 
 if (!empty($busqueda)) {

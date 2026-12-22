@@ -114,6 +114,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $montoARestaurar,
             $adminId
         ]);
+        marcarEmpresa($pdo, 'anulaciones_prestamo', 'id', $pdo->lastInsertId());
 
         // 8. Si la prima de este contrato ya se había cobrado en POS
         // (contratos.prima_venta_id apunta a esa venta), revertirla: se crea una
@@ -154,6 +155,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     -abs(floatval($ventaPrima['monto_abonado'] ?? $ventaPrima['total'])),
                     -abs(floatval($ventaPrima['monto_recibido'] ?? 0))
                 ]);
+                marcarEmpresa($pdo, 'ventas', 'id_transaccion', $pdo->lastInsertId());
                 $primaRevertida = true;
             }
         }

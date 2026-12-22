@@ -50,6 +50,7 @@ try {
 } catch (Exception $e) {
     // Si ocurre algún error o la tabla no existe, se mantiene el valor por defecto
 }
+$hayEmpresas = usaMultiEmpresa($pdo);
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -172,8 +173,93 @@ try {
         </div>
     </div>
 
+    <!-- MODAL PERMISOS POR EMPRESA -->
+    <div id="modalPermisos" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-900/50 backdrop-blur-sm px-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+            <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                <h3 class="font-bold text-slate-900"><i class="fa-solid fa-key text-blue-600"></i> Permisos de <span id="permisosNombre"></span></h3>
+                <button onclick="cerrarPermisos()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+            </div>
+            <div class="px-6 py-3 text-xs text-slate-500 bg-slate-50 border-b border-slate-200">
+                El empleado ve todas las empresas. Marca qué módulos puede usar dentro de cada una.
+            </div>
+            <div id="permisosContenido" class="p-6 overflow-y-auto flex flex-col gap-5"></div>
+            <div class="px-6 py-4 border-t border-slate-200 flex justify-end gap-2">
+                <button onclick="cerrarPermisos()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold px-4 py-2.5 rounded-xl transition">Cancelar</button>
+                <button onclick="guardarPermisos()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition">Guardar permisos</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Scripts de Lógica (Intactos) -->
     <script>
+        const HAY_EMPRESAS = <?php echo $hayEmpresas ? 'true' : 'false'; ?>;
+        let permisosUsuarioId = null;
+        let permisosEmpresas = [];
+
+        function abrirPermisos(id, nombre) {
+            permisosUsuarioId = id;
+            document.getElementById('permisosNombre').innerText = nombre;
+            fetch(`../api/usuarios.php?accion=permisos_obtener&id=${id}`)
+            .then(res => res.json())
+            .then(res => {
+                if (!res.success) { alert(res.message); return; }
+                permisosEmpresas = res.data;
+                let html = '';
+                res.data.forEach(e => {
+                    const casillas = e.modulos.map(m => `
+                        <label class="flex items-center gap-2 text-sm text-slate-700">
+                            <input type="checkbox" class="perm-mod" data-empresa="${e.id}" value="${m.clave}"
+                                ${e.asignados.includes(m.clave) ? 'checked' : ''} ${e.todos ? 'disabled' : ''}>
+                            ${m.nombre}
+                        </label>`).join('');
+                    html += `
+                        <div class="border border-slate-200 rounded-xl p-4">
+                            <div class="flex justify-between items-center mb-3">
+                                <h4 class="font-bold text-slate-900">${e.icono || '🏢'} ${e.nombre}</h4>
+                                <label class="flex items-center gap-2 text-xs font-semibold text-blue-700">
+                                    <input type="checkbox" class="perm-todos" data-empresa="${e.id}" ${e.todos ? 'checked' : ''}
+                                        onchange="toggleTodos(${e.id}, this.checked)"> Todos los módulos
+                                </label>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${casillas || '<span class="text-xs text-slate-400">Esta empresa no tiene módulos.</span>'}</div>
+                        </div>`;
+                });
+                document.getElementById('permisosContenido').innerHTML = html;
+                const m = document.getElementById('modalPermisos');
+                m.classList.remove('hidden'); m.classList.add('flex');
+            });
+        }
+
+        function toggleTodos(empresaId, marcado) {
+            document.querySelectorAll(`.perm-mod[data-empresa="${empresaId}"]`).forEach(c => {
+                c.disabled = marcado;
+                if (marcado) c.checked = true;
+            });
+        }
+
+        function cerrarPermisos() {
+            const m = document.getElementById('modalPermisos');
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+
+        function guardarPermisos() {
+            const permisos = permisosEmpresas.map(e => ({
+                empresa_id: e.id,
+                todos: document.querySelector(`.perm-todos[data-empresa="${e.id}"]`).checked,
+                modulos: [...document.querySelectorAll(`.perm-mod[data-empresa="${e.id}"]:checked`)].map(c => c.value)
+            }));
+            const fd = new FormData();
+            fd.append('accion', 'permisos_guardar');
+            fd.append('id', permisosUsuarioId);
+            fd.append('permisos', JSON.stringify(permisos));
+            fetch('../api/usuarios.php', { method: 'POST', body: fd })
+            .then(res => res.json())
+            .then(res => {
+                alert(res.message);
+                if (res.success) cerrarPermisos();
+            });
+        }
         document.addEventListener('DOMContentLoaded', cargarUsuarios);
 
         function cargarUsuarios() {
@@ -205,6 +291,10 @@ try {
                                         <button class="bg-amber-50 hover:bg-amber-100 text-amber-700 font-medium text-xs px-3 py-1.5 rounded-lg transition flex items-center gap-1" onclick="editarUsuario(${u.id})">
                                             <i class="fa-solid fa-pen-to-square text-[11px]"></i> Editar
                                         </button>
+                                        ${HAY_EMPRESAS && u.rol !== 'admin' ? `
+                                        <button class="bg-blue-50 hover:bg-blue-100 text-blue-700 font-medium text-xs px-3 py-1.5 rounded-lg transition flex items-center gap-1" onclick="abrirPermisos(${u.id}, '${String(u.nombre).replace(/'/g, "\\'")}')">
+                                            <i class="fa-solid fa-key text-[11px]"></i> Permisos
+                                        </button>` : ''}
                                         <button class="bg-rose-50 hover:bg-rose-100 text-rose-700 font-medium text-xs px-3 py-1.5 rounded-lg transition flex items-center gap-1" onclick="eliminarUsuario(${u.id})">
                                             <i class="fa-solid fa-trash-can text-[11px]"></i> Eliminar
                                         </button>

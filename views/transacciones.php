@@ -42,7 +42,7 @@ $fechaInicio = $_GET['fecha_inicio'] ?? '';
 $fechaFin = $_GET['fecha_fin'] ?? '';
 
 // Construir la consulta SQL
-$sql = "SELECT v.*, u.nombre as cajero FROM ventas v JOIN usuarios u ON v.usuario_id = u.id WHERE 1=1";
+$sql = "SELECT v.*, u.nombre as cajero FROM ventas v JOIN usuarios u ON v.usuario_id = u.id WHERE 1=1" . filtroEmpresa('v');
 $params = [];
 
 if (!empty($busqueda)) {

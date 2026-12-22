@@ -101,6 +101,57 @@ switch ($accion) {
         }
         break;
 
+    // --- PERMISOS POR EMPRESA (multi-empresa) ---
+    case 'permisos_obtener':
+        $id = (int)($_GET['id'] ?? 0);
+        $catalogo = catalogoModulos();
+        $resultado = [];
+        foreach (empresasDisponibles($pdo) as $e) {
+            $asignados = modulosUsuarioEmpresa($pdo, $id, (int)$e['id']);
+            $resultado[] = [
+                'id'       => (int)$e['id'],
+                'nombre'   => $e['nombre'],
+                'icono'    => $e['icono'],
+                'modulos'  => array_map(fn($m) => ['clave' => $m, 'nombre' => $catalogo[$m] ?? $m], $e['modulos']),
+                'todos'    => $asignados === null,       // sin restricción = todos los módulos
+                'asignados'=> $asignados ?? $e['modulos'],
+            ];
+        }
+        echo json_encode(['success' => true, 'data' => $resultado]);
+        break;
+
+    case 'permisos_guardar':
+        $id = (int)($_POST['id'] ?? 0);
+        $permisos = json_decode($_POST['permisos'] ?? '[]', true);
+        if ($id <= 0 || !is_array($permisos)) {
+            echo json_encode(['success' => false, 'message' => 'Datos inválidos']);
+            exit;
+        }
+        try {
+            $empresasValidas = [];
+            foreach (empresasDisponibles($pdo) as $e) $empresasValidas[(int)$e['id']] = $e['modulos'];
+
+            $pdo->beginTransaction();
+            $del = $pdo->prepare("DELETE FROM usuario_empresa_modulos WHERE usuario_id = ? AND empresa_id = ?");
+            $ins = $pdo->prepare("INSERT INTO usuario_empresa_modulos (usuario_id, empresa_id, modulos) VALUES (?, ?, ?)");
+            foreach ($permisos as $p) {
+                $empresaId = (int)($p['empresa_id'] ?? 0);
+                if (!isset($empresasValidas[$empresaId])) continue;
+                $del->execute([$id, $empresaId]);
+                if (empty($p['todos'])) {
+                    // Solo se guardan módulos que la empresa realmente tiene
+                    $modulos = array_values(array_intersect((array)($p['modulos'] ?? []), $empresasValidas[$empresaId]));
+                    $ins->execute([$id, $empresaId, json_encode($modulos)]);
+                }
+            }
+            $pdo->commit();
+            echo json_encode(['success' => true, 'message' => 'Permisos guardados. Aplican la próxima vez que el empleado entre a la empresa.']);
+        } catch (Exception $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            echo json_encode(['success' => false, 'message' => 'Error al guardar permisos: ' . $e->getMessage()]);
+        }
+        break;
+
     default:
         echo json_encode(['success' => false, 'message' => 'Acción no válida']);
         break;
