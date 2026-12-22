@@ -171,7 +171,7 @@ $hayEmpresas = usaMultiEmpresa($pdo);
                 <button onclick="cerrarPermisos()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
             </div>
             <div class="px-6 py-3 text-xs text-slate-500 bg-slate-50 border-b border-slate-200">
-                El empleado ve todas las empresas. Marca qué módulos puede usar dentro de cada una.
+                Marca a qué empresas puede entrar el empleado y qué módulos puede usar dentro de cada una. Las empresas sin permiso no le aparecen.
             </div>
             <div id="permisosContenido" class="p-6 overflow-y-auto flex flex-col gap-5"></div>
             <div class="px-6 py-4 border-t border-slate-200 flex justify-end gap-2">
@@ -200,19 +200,19 @@ $hayEmpresas = usaMultiEmpresa($pdo);
                     const casillas = e.modulos.map(m => `
                         <label class="flex items-center gap-2 text-sm text-slate-700">
                             <input type="checkbox" class="perm-mod" data-empresa="${e.id}" value="${m.clave}"
-                                ${e.asignados.includes(m.clave) ? 'checked' : ''} ${e.todos ? 'disabled' : ''}>
+                                ${e.acceso && e.asignados.includes(m.clave) ? 'checked' : ''} ${e.acceso ? '' : 'disabled'}>
                             ${m.nombre}
                         </label>`).join('');
                     html += `
-                        <div class="border border-slate-200 rounded-xl p-4">
+                        <div class="perm-bloque border border-slate-200 rounded-xl p-4 ${e.acceso ? '' : 'bg-slate-50'}" data-empresa="${e.id}">
                             <div class="flex justify-between items-center mb-3">
                                 <h4 class="font-bold text-slate-900">${e.icono || '🏢'} ${e.nombre}</h4>
                                 <label class="flex items-center gap-2 text-xs font-semibold text-blue-700">
-                                    <input type="checkbox" class="perm-todos" data-empresa="${e.id}" ${e.todos ? 'checked' : ''}
-                                        onchange="toggleTodos(${e.id}, this.checked)"> Todos los módulos
+                                    <input type="checkbox" class="perm-acceso" data-empresa="${e.id}" ${e.acceso ? 'checked' : ''}
+                                        onchange="toggleAcceso(${e.id}, this.checked)"> Puede entrar a esta empresa
                                 </label>
                             </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${casillas || '<span class="text-xs text-slate-400">Esta empresa no tiene módulos.</span>'}</div>
+                            <div class="perm-modulos grid grid-cols-1 sm:grid-cols-2 gap-2 ${e.acceso ? '' : 'opacity-50'}">${casillas || '<span class="text-xs text-slate-400">Esta empresa no tiene módulos.</span>'}</div>
                         </div>`;
                 });
                 document.getElementById('permisosContenido').innerHTML = html;
@@ -221,11 +221,15 @@ $hayEmpresas = usaMultiEmpresa($pdo);
             });
         }
 
-        function toggleTodos(empresaId, marcado) {
+        function toggleAcceso(empresaId, permitido) {
+            // Al dar acceso se marcan todos los módulos; luego se pueden quitar uno por uno
             document.querySelectorAll(`.perm-mod[data-empresa="${empresaId}"]`).forEach(c => {
-                c.disabled = marcado;
-                if (marcado) c.checked = true;
+                c.disabled = !permitido;
+                c.checked = permitido;
             });
+            const bloque = document.querySelector(`.perm-bloque[data-empresa="${empresaId}"]`);
+            bloque.classList.toggle('bg-slate-50', !permitido);
+            bloque.querySelector('.perm-modulos').classList.toggle('opacity-50', !permitido);
         }
 
         function cerrarPermisos() {
@@ -236,9 +240,14 @@ $hayEmpresas = usaMultiEmpresa($pdo);
         function guardarPermisos() {
             const permisos = permisosEmpresas.map(e => ({
                 empresa_id: e.id,
-                todos: document.querySelector(`.perm-todos[data-empresa="${e.id}"]`).checked,
+                acceso: document.querySelector(`.perm-acceso[data-empresa="${e.id}"]`).checked,
                 modulos: [...document.querySelectorAll(`.perm-mod[data-empresa="${e.id}"]:checked`)].map(c => c.value)
             }));
+            const sinModulos = permisos.find(p => p.acceso && p.modulos.length === 0);
+            if (sinModulos) {
+                alert('Marca al menos un módulo en ' + permisosEmpresas.find(e => e.id === sinModulos.empresa_id).nombre + ', o quítale el acceso a esa empresa.');
+                return;
+            }
             const fd = new FormData();
             fd.append('accion', 'permisos_guardar');
             fd.append('id', permisosUsuarioId);

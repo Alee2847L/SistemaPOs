@@ -36,8 +36,19 @@ if (!empty($empresas)) {
         header("Location: index.php");
         exit;
     }
-    // Aún no ha elegido: mostrar las tarjetas de empresas
+    // Si la empresa elegida ya no le está permitida, volver al selector
+    if (empresaActualId() !== null && !puedeEntrarEmpresa($pdo, empresaActualId())) {
+        limpiarEmpresa();
+    }
+    // Aún no ha elegido: mostrar solo las empresas a las que puede entrar
     if (empresaActualId() === null) {
+        $empresasUsuario = empresasDelUsuario($pdo);
+        // Con una sola empresa permitida (y sin opciones de admin) entra directo
+        if (count($empresasUsuario) === 1 && !esAdminSesion()) {
+            seleccionarEmpresa($pdo, (int)$empresasUsuario[0]['id']);
+            header("Location: index.php");
+            exit;
+        }
         require __DIR__ . '/views/seleccionar_empresa.php';
         exit;
     }
@@ -145,7 +156,7 @@ foreach ($empresas as $emp) {
                 <i class="fa-solid fa-gear text-xs"></i> Configuración
             </button>
             <?php endif; ?>
-            <?php if (!empty($empresas)): ?>
+            <?php if (!empty($empresas) && (esAdminSesion() || count(empresasDelUsuario($pdo)) > 1)): ?>
             <a href="index.php?cambiar_empresa=1" class="text-xs sm:text-sm font-medium text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-xl transition whitespace-nowrap flex items-center gap-1.5">
                 <i class="fa-solid fa-building text-xs"></i> Cambiar empresa
             </a>

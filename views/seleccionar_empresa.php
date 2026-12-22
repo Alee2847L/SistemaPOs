@@ -6,6 +6,7 @@ if (!isset($empresas)) {
     header("Location: ../index.php");
     exit;
 }
+$empresas = $empresasUsuario ?? $empresas; // solo las empresas a las que puede entrar
 
 $colores = [
     'blue'    => 'bg-blue-50 text-blue-600 group-hover:bg-blue-600',
@@ -48,6 +49,13 @@ $colores = [
         <h1 class="text-2xl font-bold text-slate-900">¿Con qué empresa vas a trabajar?</h1>
         <p class="text-slate-500 text-sm mt-1 mb-8">Puedes cambiar de empresa en cualquier momento desde el menú superior.</p>
 
+        <?php if (empty($empresas)): ?>
+        <div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-slate-600">
+            <i class="fa-solid fa-lock text-3xl text-slate-400 mb-3"></i>
+            <p class="font-semibold">No tienes acceso a ninguna empresa.</p>
+            <p class="text-sm text-slate-500">Pide a tu administrador que te dé permiso en Configuración &gt; Empleados &gt; Permisos.</p>
+        </div>
+        <?php endif; ?>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             <?php foreach ($empresas as $e):
                 $clase = $colores[$e['color']] ?? $colores['blue']; ?>

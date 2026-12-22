@@ -43,6 +43,24 @@ function logoEmpresaValido(?string $logo): ?string
     return is_file(__DIR__ . '/../assets/empresas/' . $archivo) ? 'assets/empresas/' . $archivo : null;
 }
 
+/**
+ * ¿El usuario en sesión puede entrar a esta empresa?
+ * Admin: siempre. Empleado sin permisos configurados: sí (ve todo).
+ * Empleado con lista vacía de módulos: NO tiene acceso a esa empresa.
+ */
+function puedeEntrarEmpresa(PDO $pdo, int $empresaId): bool
+{
+    if (esAdminSesion()) return true;
+    $permisos = modulosUsuarioEmpresa($pdo, (int)($_SESSION['usuario_id'] ?? 0), $empresaId);
+    return $permisos === null || count($permisos) > 0;
+}
+
+/** Empresas a las que el usuario en sesión puede entrar (para el selector). */
+function empresasDelUsuario(PDO $pdo): array
+{
+    return array_values(array_filter(empresasDisponibles($pdo), fn($e) => puedeEntrarEmpresa($pdo, (int)$e['id'])));
+}
+
 /** true si este cliente maneja varias empresas. */
 function usaMultiEmpresa(PDO $pdo): bool
 {
@@ -63,6 +81,7 @@ function seleccionarEmpresa(PDO $pdo, int $empresaId): bool
 {
     foreach (empresasDisponibles($pdo) as $e) {
         if ((int)$e['id'] === $empresaId) {
+            if (!puedeEntrarEmpresa($pdo, $empresaId)) return false; // sin permiso de entrada
             // Módulos del plan contratado (se guardan en el login, ver api/auth.php)
             $plan = $_SESSION['modulos_plan'] ?? ($_SESSION['modulos_activos'] ?? []);
             $modulos = array_intersect($e['modulos'], $plan);
@@ -123,7 +142,6 @@ function catalogoModulos(): array
         'arqueo'        => 'Arqueo de Caja',
         'devoluciones'  => 'Devoluciones (ventas)',
         'repprestamos'  => 'Reporte de Préstamos',
-        'usuarios'      => 'Usuarios',
         'terrenos'      => 'Crédito de Terrenos (en construcción)',
     ];
 }

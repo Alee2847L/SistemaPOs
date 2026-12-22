@@ -108,13 +108,16 @@ switch ($accion) {
         $resultado = [];
         foreach (empresasDisponibles($pdo) as $e) {
             $asignados = modulosUsuarioEmpresa($pdo, $id, (int)$e['id']);
+            // "usuarios" ya no es un módulo de empresa: se administra en Configuración
+            $modulosEmp = array_values(array_filter($e['modulos'], fn($m) => $m !== 'usuarios'));
             $resultado[] = [
                 'id'       => (int)$e['id'],
                 'nombre'   => $e['nombre'],
                 'icono'    => $e['icono'],
-                'modulos'  => array_map(fn($m) => ['clave' => $m, 'nombre' => $catalogo[$m] ?? $m], $e['modulos']),
-                'todos'    => $asignados === null,       // sin restricción = todos los módulos
-                'asignados'=> $asignados ?? $e['modulos'],
+                'modulos'  => array_map(fn($m) => ['clave' => $m, 'nombre' => $catalogo[$m] ?? $m], $modulosEmp),
+                // Sin configurar = puede entrar y ve todo; lista vacía = no puede entrar
+                'acceso'   => $asignados === null || count($asignados) > 0,
+                'asignados'=> $asignados ?? $modulosEmp,
             ];
         }
         echo json_encode(['success' => true, 'data' => $resultado]);
@@ -138,9 +141,13 @@ switch ($accion) {
                 $empresaId = (int)($p['empresa_id'] ?? 0);
                 if (!isset($empresasValidas[$empresaId])) continue;
                 $del->execute([$id, $empresaId]);
-                if (empty($p['todos'])) {
+                if (empty($p['acceso'])) {
+                    // Sin acceso: lista vacía (la empresa no le aparece en el selector)
+                    $ins->execute([$id, $empresaId, '[]']);
+                } else {
                     // Solo se guardan módulos que la empresa realmente tiene
                     $modulos = array_values(array_intersect((array)($p['modulos'] ?? []), $empresasValidas[$empresaId]));
+                    if (!$modulos) throw new Exception('Marca al menos un módulo en cada empresa a la que el empleado puede entrar.');
                     $ins->execute([$id, $empresaId, json_encode($modulos)]);
                 }
             }
