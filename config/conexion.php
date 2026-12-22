@@ -1,4 +1,5 @@
 <?php
+date_default_timezone_set('America/Tegucigalpa');
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
@@ -58,6 +59,11 @@ try {
     
     $pdo = new PDO("mysql:host=$db_host;dbname=$dbname;charset=utf8mb4", $db_user, $db_pass);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+
+    // Hora de Honduras (UTC-6, sin horario de verano) para MySQL y PHP.
+    // El servidor de AWS trabaja en UTC: sin esto, todo lo hecho después de las
+    // 6:00 p.m. quedaba con fecha del día siguiente (reportes, mora, cierres).
+    $pdo->exec("SET time_zone = '-06:00'");
 
 } catch (PDOException $e) {
     http_response_code(500);
