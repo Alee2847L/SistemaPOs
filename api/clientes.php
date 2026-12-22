@@ -123,6 +123,7 @@ if ($accion === 'guardar') {
 
             $stmt = $pdo->prepare("INSERT INTO clientes (codigo_bp, estado, tipo_cliente, rtn_dni, Nombre, limite_credito, dias_credito, Telefono, Direccion, Correo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
             $stmt->execute([$nuevo_codigo_bp, $estado, $tipo_cliente, $rtn_dni, $nombre, $limite_credito, $dias_credito, $telefono, $direccion, $correo]);
+            registrarPuntos($pdo, 'cliente_nuevo');
             echo json_encode(['success' => true, 'message' => 'Cliente registrado con éxito como ' . $nuevo_codigo_bp]);
         } catch (PDOException $e) {
             if ($e->getCode() == 23000) {

@@ -181,6 +181,7 @@ if ($accion === 'guardar') {
         ]);
         
         $cotizacion_id = $pdo->lastInsertId();
+        registrarPuntos($pdo, 'cotizacion'); // sin referencia: su id puede coincidir con el de una cotización del POS
 
         $sql_det = "INSERT INTO cotizacion_detalles (cotizacion_id, producto_id, proveedor_id, tipo_item, descripcion, unidad, cantidad, costo_unitario, margen_porcentaje, subtotal, total_con_margen) 
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";

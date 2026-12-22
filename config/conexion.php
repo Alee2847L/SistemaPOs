@@ -66,6 +66,8 @@ try {
 
 // Soporte multi-empresa (empresas, módulos por empresa, cajas separadas)
 require_once __DIR__ . '/empresa_helper.php';
+// Puntaje por interacción y costo histórico para reportes
+require_once __DIR__ . '/puntaje_helper.php';
 
 // Función helper para verificar roles (se mantiene intacta para tu sistema)
 function verificarAcceso($rolRequerido = null) {

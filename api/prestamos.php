@@ -305,6 +305,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         $contrato_id = $pdo->lastInsertId();
         marcarEmpresa($pdo, 'contratos', 'id', $contrato_id);
+        registrarPuntos($pdo, 'prestamo', $contrato_id);
 
         // Redondeo a centavos: cada cuota se calcula a 2 decimales y la última
         // absorbe la diferencia, para que la suma cuadre exacto con total_credito.

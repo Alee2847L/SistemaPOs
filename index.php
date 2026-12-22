@@ -329,6 +329,17 @@ foreach ($empresas as $emp) {
                     </div>
                     <?php endif; ?>
 
+                    <!-- REPORTES (solo administradores; compara todas las empresas) -->
+                    <?php if ($es_admin && in_array('reportes', $_SESSION['modulos_plan'] ?? $modulos_activos)): ?>
+                    <div onclick="abrirModulo('reportes', 'Reportes', 'views/reportes.php', '📊')" class="tarjeta-menu group bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md hover:border-indigo-500/50 transition-all flex items-center lg:flex-col lg:justify-between cursor-pointer gap-4" title="Reportes">
+                        <div class="icono-modulo w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg shrink-0 transition-all group-hover:bg-indigo-600 group-hover:text-white">📊</div>
+                        <div class="texto-menu flex-1 lg:w-full overflow-hidden">
+                            <h3 class="font-bold text-slate-900 group-hover:text-indigo-600 transition text-sm sm:text-base truncate">Reportes</h3>
+                            <p class="desc-modulo text-slate-500 text-xs mt-0.5 hidden lg:block truncate">Vendedores, empresas, productos y puntaje.</p>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+
                     <!-- CRÉDITO DE TERRENOS (Vauhaus) - módulo en construcción -->
                     <?php if (in_array('terrenos', $modulos_activos)): ?>
                     <div class="tarjeta-menu group bg-white p-5 rounded-2xl border border-dashed border-amber-300 shadow-xs flex items-center lg:flex-col lg:justify-between gap-4 opacity-80 cursor-not-allowed" title="Crédito de Terrenos (en construcción)">

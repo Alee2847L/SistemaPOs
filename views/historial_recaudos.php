@@ -91,6 +91,7 @@ if (isset($_GET['accion']) && $_GET['accion'] == 'anular' && isset($_GET['id']))
                 ]);
                 $nuevoAnulacionId = $pdo->lastInsertId();
                 marcarEmpresa($pdo, 'transacciones_recaudo', 'id', $nuevoAnulacionId);
+                anularPuntos($pdo, 'recaudo', $recaudo_id_original);
 
                 // 5. Regresar todas las cuotas asociadas a este recaudo a estado PENDIENTE
                 $stmtRevertirCuotas = $pdo->prepare("

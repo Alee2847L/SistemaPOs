@@ -53,6 +53,7 @@ if ($accion === 'crear_rapido') {
 
         $stmt = $pdo->prepare("INSERT INTO clientes (codigo_bp, tipo_cliente, rtn_dni, Nombre, Telefono, limite_credito, estado) VALUES (?, ?, ?, ?, ?, 0.00, 'ACT')");
         $stmt->execute([$nuevo_codigo_bp, $tipo_cliente, $rtn_dni, $nombre, $telefono]);
+        registrarPuntos($pdo, 'cliente_nuevo');
 
         echo json_encode([
             'success' => true, 

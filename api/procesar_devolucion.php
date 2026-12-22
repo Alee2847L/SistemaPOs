@@ -70,6 +70,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ]);
         
         $devolucionId = $pdo->lastInsertId();
+        // La devolución le resta puntos al vendedor que hizo la venta original
+        registrarPuntos($pdo, 'devolucion', $devolucionId, $ventaOriginal['usuario_id'] ?? null);
 
         // 5. Registrar la devolución como una nueva transacción en NEGATIVO en la tabla 'ventas'
         $stmtInsDev = $pdo->prepare("

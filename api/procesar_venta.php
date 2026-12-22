@@ -316,6 +316,15 @@ try {
         }
     }
 
+    // 5.1 Costo histórico (reportes de ganancia) y puntaje del vendedor
+    guardarCostoHistorico($pdo, $ventaId);
+    if ($esCotizacion) {
+        registrarPuntos($pdo, 'cotizacion', $ventaId, $usuarioId);
+    } elseif (!$esPendiente && !$esPrimaPrestamo && $totalVenta > 0) {
+        registrarPuntos($pdo, 'venta', $ventaId, $usuarioId);
+        registrarPuntos($pdo, 'venta_por_1000', $ventaId, $usuarioId, $totalVenta / 1000);
+    }
+
     // 6. Guardar Historial de Pagos
     if (!empty($pagos)) {
         $sqlPago = "INSERT INTO pagos_ventas (venta_id, metodo, monto, detalle, titular, digitos, voucher) VALUES (?, ?, ?, ?, ?, ?, ?)";
