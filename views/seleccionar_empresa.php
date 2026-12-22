@@ -54,9 +54,16 @@ $colores = [
             <form method="POST" action="index.php">
                 <input type="hidden" name="empresa_id" value="<?php echo (int)$e['id']; ?>">
                 <button type="submit" class="group w-full text-left bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-blue-400 transition flex flex-col gap-4">
+                    <?php if (!empty($e['logo'])): ?>
+                    <div class="h-20 flex items-center">
+                        <img src="<?php echo htmlspecialchars($e['logo']); ?>" alt="Logo <?php echo htmlspecialchars($e['nombre']); ?>"
+                             class="max-h-20 max-w-[180px] w-auto object-contain">
+                    </div>
+                    <?php else: ?>
                     <div class="w-14 h-14 rounded-xl flex items-center justify-center text-2xl transition group-hover:text-white <?php echo $clase; ?>">
                         <?php echo htmlspecialchars($e['icono'] ?: '🏢'); ?>
                     </div>
+                    <?php endif; ?>
                     <div>
                         <h2 class="font-bold text-lg text-slate-900"><?php echo htmlspecialchars($e['nombre']); ?></h2>
                         <?php if (!empty($e['descripcion'])): ?>

@@ -104,7 +104,7 @@ if ($accion === 'login') {
         $_SESSION['usuario_rol']     = $user['rol'];
         $_SESSION['modulos_activos'] = $modulosActivos; // <--- Módulos listos para validar en todo el sistema
         $_SESSION['modulos_plan']    = $modulosActivos; // Plan completo; base para calcular los módulos por empresa
-        unset($_SESSION['empresa_id'], $_SESSION['empresa_nombre']); // Elegir empresa de nuevo en el index
+        unset($_SESSION['empresa_id'], $_SESSION['empresa_nombre'], $_SESSION['empresa_logo']); // Elegir empresa de nuevo en el index
 
         echo json_encode(['success' => true, 'rol' => $user['rol']]);
     } else {

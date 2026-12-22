@@ -19,16 +19,28 @@ if (session_status() === PHP_SESSION_NONE) {
 function empresasDisponibles(PDO $pdo): array
 {
     try {
-        $stmt = $pdo->query("SELECT id, nombre, descripcion, icono, color, modulos
-                             FROM empresas WHERE estado = 'ACT' ORDER BY orden, id");
+        $stmt = $pdo->query("SELECT * FROM empresas WHERE estado = 'ACT' ORDER BY orden, id");
         $empresas = $stmt->fetchAll(PDO::FETCH_ASSOC);
     } catch (Exception $e) {
         return []; // La tabla no existe: cliente sin multi-empresa
     }
     foreach ($empresas as &$e) {
         $e['modulos'] = json_decode($e['modulos'] ?? '[]', true) ?: [];
+        $e['logo']    = logoEmpresaValido($e['logo'] ?? null);
     }
     return $empresas;
+}
+
+/**
+ * Devuelve la ruta del logo (relativa a la raíz del sistema) solo si el archivo
+ * existe dentro de assets/empresas/. Si no, null (se muestra el ícono).
+ */
+function logoEmpresaValido(?string $logo): ?string
+{
+    if (!$logo) return null;
+    $archivo = basename($logo); // evita rutas raras como ../../
+    if (!preg_match('/\.(png|jpe?g|webp|svg)$/i', $archivo)) return null;
+    return is_file(__DIR__ . '/../assets/empresas/' . $archivo) ? 'assets/empresas/' . $archivo : null;
 }
 
 /** true si este cliente maneja varias empresas. */
@@ -63,6 +75,7 @@ function seleccionarEmpresa(PDO $pdo, int $empresaId): bool
 
             $_SESSION['empresa_id']      = (int)$e['id'];
             $_SESSION['empresa_nombre']  = $e['nombre'];
+            $_SESSION['empresa_logo']    = $e['logo'];
             $_SESSION['modulos_activos'] = array_values($modulos);
             return true;
         }
@@ -118,7 +131,7 @@ function catalogoModulos(): array
 /** Sale de la empresa actual (para volver al selector). */
 function limpiarEmpresa(): void
 {
-    unset($_SESSION['empresa_id'], $_SESSION['empresa_nombre']);
+    unset($_SESSION['empresa_id'], $_SESSION['empresa_nombre'], $_SESSION['empresa_logo']);
     if (isset($_SESSION['modulos_plan'])) {
         $_SESSION['modulos_activos'] = $_SESSION['modulos_plan'];
     }

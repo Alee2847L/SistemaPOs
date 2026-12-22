@@ -1,0 +1,4 @@
+Logos de las empresas (multi-empresa).
+- Formatos: PNG (ideal, con fondo transparente), JPG, WEBP o SVG.
+- Tamaño recomendado: unos 400 px de ancho; se ajusta solo.
+- El nombre del archivo debe coincidir con la columna `logo` de la tabla `empresas`.
