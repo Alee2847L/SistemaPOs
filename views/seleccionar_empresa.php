@@ -70,7 +70,6 @@ $colores = [
                         <p class="text-sm text-slate-500"><?php echo htmlspecialchars($e['descripcion']); ?></p>
                         <?php endif; ?>
                     </div>
-                    <span class="text-sm font-semibold text-blue-600">Entrar <i class="fa-solid fa-arrow-right text-xs"></i></span>
                 </button>
             </form>
             <?php endforeach; ?>
