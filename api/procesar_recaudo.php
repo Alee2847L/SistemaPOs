@@ -48,6 +48,13 @@ try {
 
     $total_abonado = $montoEfectivo + $montoTarjeta;
 
+    // El contrato debe pertenecer a la empresa en la que se está trabajando
+    $stmtEmp = $pdo->prepare("SELECT 1 FROM contratos WHERE id = ?" . filtroEmpresa());
+    $stmtEmp->execute([$id_contrato]);
+    if (!$stmtEmp->fetchColumn()) {
+        throw new Exception("Este contrato pertenece a otra empresa. Cámbiate a esa empresa para cobrarlo.");
+    }
+
     if ($total_abonado <= 0) {
         throw new Exception("El monto total del recaudo debe ser mayor a cero.");
     }

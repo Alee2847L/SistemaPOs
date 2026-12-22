@@ -67,7 +67,7 @@ if ($accion === 'listar') {
         $sql = "SELECT c.codigo_bp, c.Nombre, c.Telefono, c.Direccion, c.cobrador_asignado,
                        cu.id AS cuota_id, cu.numero_cuota, cu.monto_cuota, cu.fecha_vencimiento
                   FROM clientes c
-                  JOIN contratos con ON con.codigo_bp = c.codigo_bp AND con.estado = 'ACTIVO'
+                  JOIN contratos con ON con.codigo_bp = c.codigo_bp AND con.estado = 'ACTIVO'" . filtroEmpresa('con') . "
                   JOIN cuotas_contrato cu ON cu.contrato_id = con.id
                        AND cu.estado = 'PENDIENTE'
                        AND {$condicionFecha}

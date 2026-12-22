@@ -140,6 +140,11 @@ foreach ($empresas as $emp) {
             <span class="text-xs sm:text-sm text-slate-600 truncate max-w-[200px] sm:max-w-none">
                 Hola, <strong class="text-slate-800"><?php echo htmlspecialchars($_SESSION['usuario_nombre'] ?? 'Usuario'); ?></strong>
             </span>
+            <?php if ($es_admin): ?>
+            <button onclick="abrirModulo('configuracion', 'Configuración', 'views/configuracion.php', '⚙️')" class="text-xs sm:text-sm font-medium text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-xl transition whitespace-nowrap flex items-center gap-1.5">
+                <i class="fa-solid fa-gear text-xs"></i> Configuración
+            </button>
+            <?php endif; ?>
             <?php if (!empty($empresas)): ?>
             <a href="index.php?cambiar_empresa=1" class="text-xs sm:text-sm font-medium text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-xl transition whitespace-nowrap flex items-center gap-1.5">
                 <i class="fa-solid fa-building text-xs"></i> Cambiar empresa
@@ -319,15 +324,7 @@ foreach ($empresas as $emp) {
                     </div>
                     <?php endif; ?>
 
-                    <?php if ($es_admin && in_array('usuarios', $modulos_activos)): ?>
-                    <div onclick="abrirModulo('usuarios', 'Usuarios', 'views/usuarios.php', '⚙️')" class="tarjeta-menu group bg-white p-5 rounded-2xl border border-rose-200/60 shadow-xs hover:shadow-md hover:border-rose-500/50 transition-all flex items-center lg:flex-col lg:justify-between cursor-pointer gap-4" title="Usuarios">
-                        <div class="icono-modulo w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg shrink-0 transition-all group-hover:bg-rose-600 group-hover:text-white">⚙️</div>
-                        <div class="texto-menu flex-1 lg:w-full overflow-hidden">
-                            <h3 class="font-bold text-slate-900 group-hover:text-rose-600 transition text-sm sm:text-base truncate">Usuarios</h3>
-                            <p class="desc-modulo text-slate-500 text-xs mt-0.5 hidden lg:block truncate">Administrar accesos.</p>
-                        </div>
-                    </div>
-                    <?php endif; ?>
+                    <!-- Usuarios ahora vive en Configuración (botón en la barra superior) -->
 
                     <!-- REPORTES (solo administradores; compara todas las empresas) -->
                     <?php if ($es_admin && in_array('reportes', $_SESSION['modulos_plan'] ?? $modulos_activos)): ?>

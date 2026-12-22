@@ -146,9 +146,26 @@ try {
     $numeroFacturaGenerado = null;
     $alertaRango = "";
 
-    // Generar factura solo si NO es cotización, orden pendiente, ni cobro de prima
+    $esTicket = (strcasecmp(trim($tipo_comprobante), 'Ticket') === 0);
+    $numeroTicketPendiente = false;
+
+    // TICKET: numeración propia (TK-00000001). NO consume números del rango fiscal del SAR.
+    if ($esTicket && !$esCotizacion && !$esPendiente && !$esPrimaPrestamo) {
+        try {
+            // Reserva atómica del siguiente número (evita repetidos si dos cajas venden a la vez)
+            $pdo->exec("UPDATE configuracion SET siguiente_ticket = LAST_INSERT_ID(siguiente_ticket) + 1 LIMIT 1");
+            $numTicket = (int)$pdo->query("SELECT LAST_INSERT_ID()")->fetchColumn();
+            $prefTicket = $pdo->query("SELECT prefijo_ticket FROM configuracion LIMIT 1")->fetchColumn() ?: 'TK-';
+            $numeroFacturaGenerado = $prefTicket . str_pad($numTicket, 8, "0", STR_PAD_LEFT);
+        } catch (Exception $e) {
+            // Columnas de ticket aún no migradas: se numera con el id de la venta (ver más abajo)
+            $numeroTicketPendiente = true;
+        }
+    }
+
+    // FACTURA: solo si NO es ticket, cotización, orden pendiente, ni cobro de prima
     // (la prima queda como recibo interno, sin numeración fiscal).
-    if (!$esCotizacion && !$esPendiente && !$esPrimaPrestamo) {
+    if (!$esTicket && !$esCotizacion && !$esPendiente && !$esPrimaPrestamo) {
         $stmtConf = $pdo->prepare("SELECT prefijo_factura, siguiente_correlativo, rango_maximo FROM configuracion LIMIT 1");
         $stmtConf->execute();
         $config = $stmtConf->fetch(PDO::FETCH_ASSOC);
@@ -316,6 +333,11 @@ try {
         }
     }
 
+    if ($numeroTicketPendiente) {
+        $numeroFacturaGenerado = 'TK-' . str_pad($ventaId, 8, "0", STR_PAD_LEFT);
+        $pdo->prepare("UPDATE ventas SET numero_factura = ? WHERE id_transaccion = ?")->execute([$numeroFacturaGenerado, $ventaId]);
+    }
+
     // 5.1 Costo histórico (reportes de ganancia) y puntaje del vendedor
     guardarCostoHistorico($pdo, $ventaId);
     if ($esCotizacion) {
@@ -464,6 +486,9 @@ try {
         $msgExito = 'Prima de préstamo cobrada con éxito. Queda registrada como recibo interno.';
     } else {
         $msgExito = 'Venta, contrato, cuotas y actualización de límite de crédito registrados con éxito.' . $alertaRango;
+        if ($numeroFacturaGenerado) {
+            $msgExito = ($esTicket ? 'Ticket ' : 'Factura ') . $numeroFacturaGenerado . ' — ' . $msgExito;
+        }
     }
 
     // El comprobante (y el plan de pagos, si aplica) NO se envían por correo aquí

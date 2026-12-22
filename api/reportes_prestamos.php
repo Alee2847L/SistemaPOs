@@ -57,7 +57,7 @@ if ($accion === 'resumen') {
                     SUM(CASE WHEN estado != 'CANCELADO' THEN GREATEST(total_credito - monto_financiar, 0) ELSE 0 END) AS ganancia_generada,
                     SUM(CASE WHEN estado = 'CANCELADO' THEN 1 ELSE 0 END) AS cantidad_anulados
                 FROM contratos
-                WHERE fecha_inicio BETWEEN ? AND ?
+                WHERE fecha_inicio BETWEEN ? AND ?" . filtroEmpresa() . "
                 GROUP BY periodo_inicio
                 ORDER BY periodo_inicio ASC";
 

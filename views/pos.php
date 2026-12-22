@@ -45,6 +45,12 @@ try {
 } catch (Exception $e) {
     // Si ocurre algún error o la tabla no existe, se mantiene el valor por defecto
 }
+// Comprobante con el que abre el POS (Configuración > Facturación)
+$comprobanteDefault = 'Factura';
+try {
+    $cd = $pdo->query("SELECT comprobante_default FROM configuracion LIMIT 1")->fetchColumn();
+    if ($cd === 'Ticket') $comprobanteDefault = 'Ticket';
+} catch (Exception $e) { /* columna aún no migrada */ }
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -189,9 +195,12 @@ try {
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tipo de Comprobante:</label>
                     <select id="pos_tipo_comprobante" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
-                        <option value="Factura">Factura</option>
-                        <option value="Ticket">Ticket de Venta</option>
+                        <option value="Ticket" <?php echo $comprobanteDefault === 'Ticket' ? 'selected' : ''; ?>>Ticket de Venta</option>
+                        <option value="Factura" <?php echo $comprobanteDefault === 'Factura' ? 'selected' : ''; ?>>Factura (consume número del SAR)</option>
                     </select>
+                    <p id="aviso-comprobante" class="hidden mt-1.5 text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                        <i class="fa-solid fa-triangle-exclamation"></i> Se generará una factura fiscal con número del SAR.
+                    </p>
                 </div>
 
                 <!-- Sección de Registrar Pago -->
@@ -456,6 +465,16 @@ try {
 
     <!-- Scripts funcionales -->
     <script>
+        const COMPROBANTE_DEFAULT = '<?php echo $comprobanteDefault; ?>';
+        function avisoComprobante() {
+            const esFactura = document.getElementById('pos_tipo_comprobante').value === 'Factura';
+            document.getElementById('aviso-comprobante').classList.toggle('hidden', !esFactura || COMPROBANTE_DEFAULT === 'Factura');
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('pos_tipo_comprobante').addEventListener('change', avisoComprobante);
+            avisoComprobante();
+        });
+
         let carrito = [];
         let listaPagos = [];
         let totalVentaActual = 0;
@@ -1317,6 +1336,9 @@ try {
                         renderizarCarrito();
                         renderizarPagos();
                         resetearClienteConsumidorFinal();
+                        // Volver al comprobante por defecto: la factura se elige a mano en cada venta
+                        document.getElementById('pos_tipo_comprobante').value = COMPROBANTE_DEFAULT;
+                        avisoComprobante();
                     }
                 } else {
                     alert('❌ Error: ' + data.message);
@@ -1457,6 +1479,9 @@ try {
                         renderizarCarrito();
                         renderizarPagos();
                         resetearClienteConsumidorFinal();
+                        // Volver al comprobante por defecto: la factura se elige a mano en cada venta
+                        document.getElementById('pos_tipo_comprobante').value = COMPROBANTE_DEFAULT;
+                        avisoComprobante();
                     }
                 } else {
                     alert('❌ Error: ' + data.message);

@@ -84,6 +84,16 @@ $colores = [
                 </div>
             </a>
             <?php endif; ?>
+
+            <?php if (esAdminSesion()): ?>
+            <a href="views/configuracion.php" class="group w-full text-left bg-white p-6 rounded-2xl border border-dashed border-slate-300 shadow-sm hover:shadow-md hover:border-slate-500 transition flex flex-col gap-4">
+                <div class="h-36 w-full flex items-center justify-center bg-slate-100 rounded-xl text-6xl">⚙️</div>
+                <div>
+                    <h2 class="font-bold text-lg text-slate-900">Configuración</h2>
+                    <p class="text-sm text-slate-500">Empleados y datos de facturación (CAI)</p>
+                </div>
+            </a>
+            <?php endif; ?>
         </div>
     </main>
 

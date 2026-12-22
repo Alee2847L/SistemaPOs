@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $accion === 'listar') {
             SELECT c.*, cl.Nombre as cliente_nombre 
             FROM contratos c
             LEFT JOIN clientes cl ON c.codigo_bp = cl.codigo_bp
-            WHERE 1=1
+            WHERE 1=1" . filtroEmpresa('c') . "
         ";
         $params = [];
 
@@ -70,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $accion === 'ver_cuotas') {
             SELECT c.*, cl.Nombre as cliente_nombre, cl.rtn_dni as cliente_dni, cl.Telefono as cliente_telefono
             FROM contratos c
             LEFT JOIN clientes cl ON c.codigo_bp = cl.codigo_bp
-            WHERE c.id = ?
+            WHERE c.id = ?" . filtroEmpresa('c') . "
         ");
         $stmt_c->execute([$contrato_id]);
         $contrato = $stmt_c->fetch(PDO::FETCH_ASSOC);
@@ -112,7 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $accion === 'contratos_por_cliente')
         // Solo contratos ACTIVOS
         $stmt = $pdo->prepare("
             SELECT * FROM contratos 
-            WHERE codigo_bp = ? AND estado = 'ACTIVO'
+            WHERE codigo_bp = ? AND estado = 'ACTIVO'" . filtroEmpresa() . "
             ORDER BY id DESC
         ");
         $stmt->execute([$codigo_bp]);
@@ -181,7 +181,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $accion === 'verificar_prima_pendien
               AND tipo_contrato = 'prestamo'
               AND estado = 'ACTIVO'
               AND prima > 0
-              AND prima_venta_id IS NULL
+              AND prima_venta_id IS NULL" . filtroEmpresa() . "
             ORDER BY fecha_inicio DESC
             LIMIT 1
         ");

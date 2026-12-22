@@ -78,6 +78,13 @@ $cambioEntregado = (float)($venta['cambio_entregado'] ?? 0);
 
 // --- OBTENER EL NOMBRE DE LA EMPRESA DESDE LA BD ---
 $nombre_empresa = "INVERSIONES J.A"; // Valor por defecto
+// Datos fiscales (CAI, rango, fecha límite) para imprimir en las facturas
+$fiscal = [];
+try {
+    $fiscal = $pdo->query("SELECT * FROM configuracion LIMIT 1")->fetch(PDO::FETCH_ASSOC) ?: [];
+} catch (Exception $e) { $fiscal = []; }
+$esTicketImp = strcasecmp(trim($venta['tipo_comprobante'] ?? ''), 'Ticket') === 0;
+$esFacturaImp = strcasecmp(trim($venta['tipo_comprobante'] ?? ''), 'Factura') === 0;
 try {
     // Si tu variable de conexión usa otro nombre (ej. $conn), cámbiala aquí
     $stmt_config = $pdo->query("SELECT nombre_empresa FROM configuracion LIMIT 1");
@@ -184,8 +191,18 @@ try {
         <div class="divider"></div>
         <p class="fw-bold"><?php echo strtoupper(htmlspecialchars($venta['tipo_comprobante'] ?? 'FACTURA')); ?></p>
         
-        <!-- Número de Factura -->
-        <p><b>Factura N°:</b> <?php echo htmlspecialchars($venta['numero_factura'] ?? $venta['id'] ?? 'S/N'); ?></p>
+        <!-- Número de Factura / Ticket -->
+        <p><b><?php echo $esTicketImp ? 'Ticket N°' : 'Factura N°'; ?>:</b> <?php echo htmlspecialchars($venta['numero_factura'] ?? $venta['id'] ?? 'S/N'); ?></p>
+
+        <?php if ($esFacturaImp && !empty($fiscal)): ?>
+        <!-- Datos fiscales exigidos por el SAR -->
+        <?php if (!empty($fiscal['rtn'])): ?><p><b>RTN:</b> <?php echo htmlspecialchars($fiscal['rtn']); ?></p><?php endif; ?>
+        <?php if (!empty($fiscal['direccion'])): ?><p><?php echo htmlspecialchars($fiscal['direccion']); ?></p><?php endif; ?>
+        <?php if (!empty($fiscal['telefono'])): ?><p><b>Tel:</b> <?php echo htmlspecialchars($fiscal['telefono']); ?></p><?php endif; ?>
+        <p><b>CAI:</b> <?php echo htmlspecialchars($fiscal['cai'] ?? ''); ?></p>
+        <p><b>Rango autorizado:</b> <?php echo htmlspecialchars($fiscal['rango_autorizado'] ?? ''); ?></p>
+        <p><b>Fecha límite de emisión:</b> <?php echo !empty($fiscal['fecha_limite']) ? date('d/m/Y', strtotime($fiscal['fecha_limite'])) : ''; ?></p>
+        <?php endif; ?>
         
         <!-- Número de Transacción -->
         <p><b>Transacción N°:</b> #<?php echo str_pad($venta['id_transaccion'], 6, '0', STR_PAD_LEFT); ?></p>
@@ -282,6 +299,9 @@ try {
     <div class="divider"></div>
 
     <div class="footer text-center">
+        <?php if ($esTicketImp): ?>
+        <p>Este ticket no es una factura fiscal. Si necesita factura, solicítela al momento de su compra.</p>
+        <?php endif; ?>
         <p class="fw-bold">¡Gracias por su preferencia!</p>
         <p>*** Conserve este comprobante ***</p>
     </div>

@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             SELECT co.*, cl.Nombre AS cliente_nombre
               FROM contratos co
               LEFT JOIN clientes cl ON co.codigo_bp = cl.codigo_bp
-             WHERE co.id = ?
+             WHERE co.id = ?" . filtroEmpresa('co') . "
              FOR UPDATE
         ");
         $stmtContrato->execute([$contratoId]);

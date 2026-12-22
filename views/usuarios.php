@@ -12,17 +12,7 @@ if (!isset($_SESSION['usuario_id'])) {
     exit;
 }
 
-// 3. VALIDAR QUE LA EMPRESA TENGA CONTRATADO EL MÓDULO DE COTIZACIONES
-$modulos_permitidos = $_SESSION['modulos_activos'] ?? [];
-
-if (!in_array('usuarios', $modulos_permitidos)) {
-    header('Content-Type: application/json; charset=utf-8');
-    echo json_encode([
-        'success' => false, 
-        'message' => 'Acceso denegado: El módulo de Cotizaciones no está incluido en el plan de su empresa.'
-    ]);
-    exit; // Detiene la ejecución por completo
-}
+// 3. Empleados se administra desde Configuración (solo administradores, ver más abajo).
 require_once '../config/conexion.php';
 
 if (!isset($_SESSION['usuario_id'])) {

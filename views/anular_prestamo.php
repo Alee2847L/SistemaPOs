@@ -43,7 +43,7 @@ if (isset($_GET['contrato_id']) && !empty($_GET['contrato_id'])) {
         SELECT co.*, cl.Nombre AS cliente_nombre, cl.rtn_dni AS cliente_dni
           FROM contratos co
           LEFT JOIN clientes cl ON co.codigo_bp = cl.codigo_bp
-         WHERE co.id = ?
+         WHERE co.id = ?" . filtroEmpresa('co') . "
     ");
     $stmt->execute([$idBuscado]);
     $contrato = $stmt->fetch(PDO::FETCH_ASSOC);

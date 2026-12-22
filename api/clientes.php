@@ -38,7 +38,7 @@ if ($accion === 'listar') {
                         FROM contratos con
                         JOIN cuotas_contrato cu ON cu.contrato_id = con.id
                         WHERE con.codigo_bp = c.codigo_bp
-                          AND con.estado = 'ACTIVO'
+                          AND con.estado = 'ACTIVO'" . filtroEmpresa('con') . "
                           AND cu.estado = 'PENDIENTE'
                           AND cu.fecha_vencimiento < CURDATE()
                     ), 0) AS dias_mora

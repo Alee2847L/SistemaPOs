@@ -21,7 +21,7 @@ if ($accion === 'listar_contratos') {
 
     try {
         // Incluimos el campo 'estado' en la consulta para que el frontend pueda filtrar correctamente
-        $stmt = $pdo->prepare("SELECT id AS id_contrato, producto_descripcion, total_credito, plazo_meses, monto_financiar, estado, (total_credito / NULLIF(plazo_meses, 0)) AS cuota_mensual FROM contratos WHERE codigo_bp = ?");
+        $stmt = $pdo->prepare("SELECT id AS id_contrato, producto_descripcion, total_credito, plazo_meses, monto_financiar, estado, (total_credito / NULLIF(plazo_meses, 0)) AS cuota_mensual FROM contratos WHERE codigo_bp = ?" . filtroEmpresa());
         $stmt->execute([$codigo_bp]);
         $contratos = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -45,7 +45,7 @@ elseif ($accion === 'listar_cuotas') {
 
     try {
         // Consultamos las cuotas de la tabla cuotas_contrato
-        $stmt = $pdo->prepare("SELECT id AS id_cuota, numero_cuota, monto_cuota AS monto, fecha_vencimiento, estado FROM cuotas_contrato WHERE contrato_id = ? ORDER BY numero_cuota ASC");
+        $stmt = $pdo->prepare("SELECT id AS id_cuota, numero_cuota, monto_cuota AS monto, fecha_vencimiento, estado FROM cuotas_contrato WHERE contrato_id = ? AND contrato_id IN (SELECT id FROM contratos WHERE 1=1" . filtroEmpresa() . ") ORDER BY numero_cuota ASC");
         $stmt->execute([$id_contrato]);
         $cuotas = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
