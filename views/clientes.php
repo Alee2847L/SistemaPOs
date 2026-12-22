@@ -354,12 +354,20 @@ try {
 
         function cargarClientes() {
             fetch('../api/clientes.php?accion=listar')
-                .then(res => res.json())
-                .then(res => {
-                    if(res.success) { 
-                        listaClientesOriginal = res.data; 
-                        renderizarTabla(res.data); 
-                    }
+                .then(r => r.text())
+                .then(txt => {
+                    let res;
+                    try { res = JSON.parse(txt); }
+                    catch (e) { throw new Error('Respuesta inválida del servidor: ' + txt.replace(/<[^>]+>/g, ' ').trim().slice(0, 300)); }
+                    if (!res.success) throw new Error(res.message || 'No se pudo cargar la lista de clientes.');
+                    listaClientesOriginal = res.data;
+                    renderizarTabla(res.data);
+                })
+                .catch(err => {
+                    console.error(err);
+                    const tb = document.querySelector('#tablaClientes, tbody');
+                    if (tb) tb.innerHTML = '<tr><td colspan="8" class="text-center py-6 text-rose-600 text-sm"></td></tr>';
+                    if (tb) tb.querySelector('td').textContent = '⚠️ ' + err.message;
                 });
         }
 

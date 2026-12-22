@@ -28,19 +28,22 @@ if ($accion === 'listar') {
             $paramsCobrador[] = $_SESSION['usuario_id'];
         }
 
+        // Días de mora con subconsulta (sin GROUP BY): funciona aunque la tabla
+        // clientes tenga columnas distintas entre bases (ej. sin cobrador_asignado)
+        // y con MySQL en modo estricto (ONLY_FULL_GROUP_BY).
         $sql = "SELECT
                     c.*,
-                    COALESCE(MAX(DATEDIFF(CURDATE(), cu.fecha_vencimiento)), 0) AS dias_mora
+                    COALESCE((
+                        SELECT MAX(DATEDIFF(CURDATE(), cu.fecha_vencimiento))
+                        FROM contratos con
+                        JOIN cuotas_contrato cu ON cu.contrato_id = con.id
+                        WHERE con.codigo_bp = c.codigo_bp
+                          AND con.estado = 'ACTIVO'
+                          AND cu.estado = 'PENDIENTE'
+                          AND cu.fecha_vencimiento < CURDATE()
+                    ), 0) AS dias_mora
                 FROM clientes c
-                LEFT JOIN contratos con ON c.codigo_bp = con.codigo_bp AND con.estado = 'ACTIVO'
-                LEFT JOIN cuotas_contrato cu ON con.id = cu.contrato_id
-                    AND cu.estado = 'PENDIENTE'
-                    AND cu.fecha_vencimiento < CURDATE()
                 {$filtroCobrador}
-                GROUP BY
-                    c.codigo_bp, c.estado, c.tipo_cliente, c.rtn_dni,
-                    c.Nombre, c.limite_credito, c.dias_credito,
-                    c.Telefono, c.Direccion, c.Correo, c.cobrador_asignado
                 ORDER BY c.codigo_bp ASC";
 
         $stmt = $pdo->prepare($sql);
