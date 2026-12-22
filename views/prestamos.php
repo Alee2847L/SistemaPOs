@@ -41,7 +41,7 @@ if ($rolActual === 'cobrador') {
     exit;
 }
 
-$nombre_empresa = "INVERSIONES J.";
+$nombre_empresa = htmlspecialchars($_SESSION['empresa_nombre'] ?? "INVERSIONES J.");
 // mora_diaria_activa / mora_diaria_porcentaje: aviso opcional de recargo por mora
 // diaria en el Plan de Pagos. Es por empresa (una fila de `configuracion` por
 // base de datos), así que un cliente puede tenerlo activado y otro no, sin
@@ -64,7 +64,7 @@ try {
     $stmt_config = $pdo->query("SELECT nombre_empresa, mora_diaria_activa, mora_diaria_porcentaje, tasa_interes_default, tasa_interes_mensual_default, frecuencia_pago_default FROM configuracion LIMIT 1");
     if ($row_config = $stmt_config->fetch(PDO::FETCH_ASSOC)) {
         if (!empty($row_config['nombre_empresa'])) {
-            $nombre_empresa = htmlspecialchars($row_config['nombre_empresa']);
+            $nombre_empresa = htmlspecialchars($_SESSION['empresa_nombre'] ?? $row_config['nombre_empresa']);
         }
         $mora_diaria_activa = !empty($row_config['mora_diaria_activa']);
         $mora_diaria_porcentaje = (float)($row_config['mora_diaria_porcentaje'] ?? 0);
@@ -86,7 +86,7 @@ try {
         $stmt_config = $pdo->query("SELECT nombre_empresa FROM configuracion LIMIT 1");
         if ($row_config = $stmt_config->fetch(PDO::FETCH_ASSOC)) {
             if (!empty($row_config['nombre_empresa'])) {
-                $nombre_empresa = htmlspecialchars($row_config['nombre_empresa']);
+                $nombre_empresa = htmlspecialchars($_SESSION['empresa_nombre'] ?? $row_config['nombre_empresa']);
             }
         }
     } catch (Exception $e2) { }

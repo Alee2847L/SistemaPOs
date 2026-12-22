@@ -33,13 +33,13 @@ if (!isset($_SESSION['usuario_id'])) {
 $rolActual = $_SESSION['usuario_rol'] ?? 'vendedor';
 
 // --- OBTENER EL NOMBRE DE LA EMPRESA DESDE LA BD ---
-$nombre_empresa = "INVERSIONES J."; // Valor por defecto
+$nombre_empresa = htmlspecialchars($_SESSION['empresa_nombre'] ?? "INVERSIONES J."); // Valor por defecto
 try {
     // Si tu variable de conexión usa otro nombre (ej. $conn), cámbiala aquí
     $stmt_config = $pdo->query("SELECT nombre_empresa FROM configuracion LIMIT 1");
     if ($row_config = $stmt_config->fetch(PDO::FETCH_ASSOC)) {
         if (!empty($row_config['nombre_empresa'])) {
-            $nombre_empresa = htmlspecialchars($row_config['nombre_empresa']);
+            $nombre_empresa = htmlspecialchars($_SESSION['empresa_nombre'] ?? $row_config['nombre_empresa']);
         }
     }
 } catch (Exception $e) {

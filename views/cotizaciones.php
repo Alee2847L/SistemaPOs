@@ -11,12 +11,12 @@ $rolActual = $_SESSION['usuario_rol'] ?? 'vendedor';
 $es_admin = (isset($_SESSION['usuario_rol']) && (strtolower($_SESSION['usuario_rol']) === 'admin' || strtolower($_SESSION['usuario_rol']) === 'administrador'));
 
 // --- OBTENER EL NOMBRE DE LA EMPRESA DESDE LA BD ---
-$nombre_empresa = "INVERSIONES J.A."; 
+$nombre_empresa = htmlspecialchars($_SESSION['empresa_nombre'] ?? "INVERSIONES J.A."); 
 try {
     $stmt_config = $pdo->query("SELECT nombre_empresa FROM configuracion LIMIT 1");
     if ($row_config = $stmt_config->fetch(PDO::FETCH_ASSOC)) {
         if (!empty($row_config['nombre_empresa'])) {
-            $nombre_empresa = htmlspecialchars($row_config['nombre_empresa']);
+            $nombre_empresa = htmlspecialchars($_SESSION['empresa_nombre'] ?? $row_config['nombre_empresa']);
         }
     }
 } catch (Exception $e) {

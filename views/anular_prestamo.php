@@ -88,12 +88,12 @@ $stmtHistorial = $pdo->query("
 ");
 $historialAnulaciones = $stmtHistorial->fetchAll(PDO::FETCH_ASSOC);
 
-$nombre_empresa = "INVERSIONES J.A";
+$nombre_empresa = htmlspecialchars($_SESSION['empresa_nombre'] ?? "INVERSIONES J.A");
 try {
     $stmt_config = $pdo->query("SELECT nombre_empresa FROM configuracion LIMIT 1");
     if ($row_config = $stmt_config->fetch(PDO::FETCH_ASSOC)) {
         if (!empty($row_config['nombre_empresa'])) {
-            $nombre_empresa = htmlspecialchars($row_config['nombre_empresa']);
+            $nombre_empresa = htmlspecialchars($_SESSION['empresa_nombre'] ?? $row_config['nombre_empresa']);
         }
     }
 } catch (Exception $e) { /* se mantiene el valor por defecto */ }

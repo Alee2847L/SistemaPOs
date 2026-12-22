@@ -31,7 +31,7 @@ if (!isset($_SESSION['usuario_id'])) {
 }
 $rolActual = $_SESSION['usuario_rol'] ?? 'vendedor';
 // --- OBTENER EL NOMBRE DE LA EMPRESA DESDE LA BD ---
-$nombre_empresa = "INVERSIONES J.A"; // Valor por defecto
+$nombre_empresa = htmlspecialchars($_SESSION['empresa_nombre'] ?? "INVERSIONES J.A"); // Valor por defecto
 // mora_diaria_activa / mora_diaria_porcentaje: recargo diario por cuotas vencidas,
 // configurable por empresa (una fila de `configuracion` por base de datos). Ver
 // migracion_mora_diaria.sql. Si la empresa no lo tiene activado, esto queda en
@@ -43,7 +43,7 @@ try {
     $stmt_config = $pdo->query("SELECT nombre_empresa, mora_diaria_activa, mora_diaria_porcentaje FROM configuracion LIMIT 1");
     if ($row_config = $stmt_config->fetch(PDO::FETCH_ASSOC)) {
         if (!empty($row_config['nombre_empresa'])) {
-            $nombre_empresa = htmlspecialchars($row_config['nombre_empresa']);
+            $nombre_empresa = htmlspecialchars($_SESSION['empresa_nombre'] ?? $row_config['nombre_empresa']);
         }
         $mora_diaria_activa = !empty($row_config['mora_diaria_activa']);
         $mora_diaria_porcentaje = (float)($row_config['mora_diaria_porcentaje'] ?? 0);
@@ -55,7 +55,7 @@ try {
         $stmt_config = $pdo->query("SELECT nombre_empresa FROM configuracion LIMIT 1");
         if ($row_config = $stmt_config->fetch(PDO::FETCH_ASSOC)) {
             if (!empty($row_config['nombre_empresa'])) {
-                $nombre_empresa = htmlspecialchars($row_config['nombre_empresa']);
+                $nombre_empresa = htmlspecialchars($_SESSION['empresa_nombre'] ?? $row_config['nombre_empresa']);
             }
         }
     } catch (Exception $e2) { }

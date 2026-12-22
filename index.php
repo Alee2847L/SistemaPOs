@@ -62,9 +62,16 @@ try {
 } catch (Exception $e) {
     // Si ocurre algún error o la tabla no existe, se mantiene el valor por defecto
 }
-// Con multi-empresa, el encabezado muestra la empresa elegida
-if (!empty($_SESSION['empresa_nombre'])) {
-    $nombre_empresa = htmlspecialchars($_SESSION['empresa_nombre']);
+// Con multi-empresa, el encabezado muestra la empresa elegida.
+// Se lee de la BD en cada carga para que un cambio de logo/nombre se vea
+// de inmediato, sin tener que cerrar sesión.
+$logo_empresa = null;
+foreach ($empresas as $emp) {
+    if ((int)$emp['id'] === empresaActualId()) {
+        $nombre_empresa = htmlspecialchars($emp['nombre']);
+        $logo_empresa   = $emp['logo'];
+        break;
+    }
 }
 ?>
 <!DOCTYPE html>
@@ -116,9 +123,14 @@ if (!empty($_SESSION['empresa_nombre'])) {
     <!-- Barra de Navegación Adaptable -->
     <header class="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex flex-col sm:flex-row justify-between items-center gap-3 sticky top-0 z-50 shadow-xs">
         <div class="flex items-center space-x-3">
+            <?php if (!empty($logo_empresa)): ?>
+            <img src="<?php echo htmlspecialchars($logo_empresa); ?>" alt="Logo <?php echo $nombre_empresa; ?>"
+                 class="h-12 sm:h-14 w-auto max-w-[180px] object-contain">
+            <?php else: ?>
             <div class="bg-blue-600 text-white p-2 rounded-xl shadow-sm">
                 <i class="fa-solid fa-cash-register text-base"></i>
             </div>
+            <?php endif; ?>
             <div>
                 <span class="font-bold text-sm sm:text-base tracking-tight text-slate-900 block leading-none"><?php echo $nombre_empresa; ?></span>
                 <span class="text-[11px] text-slate-400 font-medium">Sistema de Gestión Comercial</span>
