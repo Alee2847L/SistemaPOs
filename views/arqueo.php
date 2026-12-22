@@ -176,7 +176,13 @@ if (isset($_POST['accion']) && ($_POST['accion'] === 'hacer_cierre' || $_POST['a
                 $cantidadTransacciones,
                 json_encode($transaccionesHoy)
             ]);
-            marcarEmpresa($pdo, 'cierres_caja', 'id', $pdo->lastInsertId());
+            $cierreId = $pdo->lastInsertId();
+            marcarEmpresa($pdo, 'cierres_caja', 'id', $cierreId);
+            // Guardar sistema vs. contado para el reporte de diferencias de caja
+            try {
+                $pdo->prepare("UPDATE cierres_caja SET efectivo_sistema = ?, efectivo_contado = ?, tarjeta_sistema = ?, tarjeta_contado = ? WHERE id = ?")
+                    ->execute([$totalEfectivoSistema, $totalEfectivoContado, $totalTarjetaSistema, $totalTarjetaContado, $cierreId]);
+            } catch (Exception $e) { /* columnas aún no migradas: el reporte reconstruye la diferencia */ }
 
             // Actualizar estados a 'cerrada' tanto en ventas como en recaudos
             $pdo->query("UPDATE ventas SET estado_caja = 'cerrada' WHERE (estado_caja = 'abierta' OR estado_caja IS NULL)" . filtroEmpresa());

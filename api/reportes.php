@@ -281,6 +281,148 @@ try {
         echo json_encode(['success' => true, 'resumen' => $resumen]);
         break;
 
+    // ---------------------------------------------------------------- cartera
+    // Foto al día de hoy (no usa el rango de fechas): cuánto se debe y qué tan atrasado está
+    case 'cartera':
+        $fc = filtroEmpresas('con', $empresaIds, $multi);
+        $sql = "SELECT con.id AS contrato_id, con.codigo_bp, " . ($multi ? 'con.empresa_id' : 'NULL') . " AS empresa_id,
+                       COALESCE(cl.Nombre, con.codigo_bp) AS cliente, cl.Telefono AS telefono,
+                       con.producto_descripcion, con.total_credito,
+                       SUM(cu.monto_cuota - COALESCE(cu.monto_pagado, 0)) AS saldo,
+                       SUM(CASE WHEN cu.fecha_vencimiento < CURDATE() THEN cu.monto_cuota - COALESCE(cu.monto_pagado, 0) ELSE 0 END) AS vencido,
+                       SUM(CASE WHEN cu.fecha_vencimiento < CURDATE() THEN 1 ELSE 0 END) AS cuotas_vencidas,
+                       COALESCE(MAX(CASE WHEN cu.fecha_vencimiento < CURDATE() THEN DATEDIFF(CURDATE(), cu.fecha_vencimiento) END), 0) AS dias_mora
+                FROM contratos con
+                JOIN cuotas_contrato cu ON cu.contrato_id = con.id AND cu.estado <> 'PAGADO'
+                LEFT JOIN clientes cl ON cl.codigo_bp = con.codigo_bp
+                WHERE con.estado = 'ACTIVO' {$fc}
+                GROUP BY con.id, con.codigo_bp, empresa_id, cliente, telefono, con.producto_descripcion, con.total_credito
+                HAVING saldo > 0.009
+                ORDER BY dias_mora DESC, saldo DESC";
+        $st = $pdo->query($sql);
+        $nombresEmp = $multi ? array_column($empresas, 'nombre', 'id') : [];
+        $rangos = [
+            'al_dia' => ['nombre' => 'Al día',       'min' => 0,  'max' => 0],
+            '1_30'   => ['nombre' => '1 a 30 días',  'min' => 1,  'max' => 30],
+            '31_60'  => ['nombre' => '31 a 60 días', 'min' => 31, 'max' => 60],
+            '61_90'  => ['nombre' => '61 a 90 días', 'min' => 61, 'max' => 90],
+            'mas_90' => ['nombre' => 'Más de 90',    'min' => 91, 'max' => PHP_INT_MAX],
+        ];
+        $resumen = [];
+        foreach ($rangos as $k => $r) $resumen[$k] = ['rango' => $r['nombre'], 'contratos' => 0, 'saldo' => 0, 'vencido' => 0];
+        $contratos = [];
+        foreach ($st as $c) {
+            $dias = (int)$c['dias_mora'];
+            foreach ($rangos as $k => $r) {
+                if ($dias >= $r['min'] && $dias <= $r['max']) { $rango = $k; break; }
+            }
+            $resumen[$rango]['contratos']++;
+            $resumen[$rango]['saldo'] += (float)$c['saldo'];
+            $resumen[$rango]['vencido'] += (float)$c['vencido'];
+            $contratos[] = [
+                'contrato_id' => (int)$c['contrato_id'], 'codigo_bp' => $c['codigo_bp'], 'cliente' => $c['cliente'],
+                'telefono' => $c['telefono'], 'empresa' => $nombresEmp[$c['empresa_id']] ?? '',
+                'descripcion' => $c['producto_descripcion'],
+                'saldo' => round((float)$c['saldo'], 2), 'vencido' => round((float)$c['vencido'], 2),
+                'cuotas_vencidas' => (int)$c['cuotas_vencidas'], 'dias_mora' => $dias, 'rango' => $rangos[$rango]['nombre'],
+            ];
+        }
+        foreach ($resumen as &$r) { $r['saldo'] = round($r['saldo'], 2); $r['vencido'] = round($r['vencido'], 2); }
+        echo json_encode(['success' => true, 'resumen' => array_values($resumen), 'contratos' => $contratos]);
+        break;
+
+    // ------------------------------------------------------------------- caja
+    case 'caja':
+        $fcj = filtroEmpresas('c', $empresaIds, $multi) . ($usuarioFiltro ? " AND c.usuario_id = {$usuarioFiltro}" : '');
+        $st = $pdo->prepare("SELECT c.*, u.nombre AS responsable FROM cierres_caja c
+                             JOIN usuarios u ON u.id = c.usuario_id
+                             WHERE DATE(c.fecha_cierre) BETWEEN ? AND ? {$fcj}
+                             ORDER BY c.fecha_cierre DESC");
+        $st->execute([$desde, $hasta]);
+        $nombresEmp = $multi ? array_column($empresas, 'nombre', 'id') : [];
+        $cierres = []; $porResp = [];
+        foreach ($st as $c) {
+            $det = json_decode($c['detalle_transacciones'] ?? '[]', true) ?: [];
+            $cajeros = array_values(array_unique(array_filter(array_column($det, 'cajero'))));
+            if (isset($c['efectivo_sistema']) && $c['efectivo_sistema'] !== null) {
+                $sistema = (float)$c['efectivo_sistema'] + (float)$c['tarjeta_sistema'];
+                $contado = (float)$c['efectivo_contado'] + (float)$c['tarjeta_contado'];
+                $difEf = (float)$c['efectivo_contado'] - (float)$c['efectivo_sistema'];
+                $difTj = (float)$c['tarjeta_contado'] - (float)$c['tarjeta_sistema'];
+                $reconstruido = false;
+            } else {
+                // Cierre anterior a esta versión: sistema = suma de sus transacciones; contado = total registrado
+                $sistema = array_sum(array_map(fn($t) => (float)($t['total'] ?? 0), $det));
+                $contado = (float)$c['total_ventas'];
+                $difEf = null; $difTj = null;
+                $reconstruido = true;
+            }
+            $dif = round($contado - $sistema, 2);
+            $cierres[] = [
+                'id' => (int)$c['id'], 'fecha' => $c['fecha_cierre'], 'responsable' => $c['responsable'],
+                'empresa' => $nombresEmp[$c['empresa_id'] ?? 0] ?? '', 'cajeros' => $cajeros,
+                'transacciones' => (int)$c['cantidad_transacciones'],
+                'sistema' => round($sistema, 2), 'contado' => round($contado, 2), 'diferencia' => $dif,
+                'dif_efectivo' => $difEf === null ? null : round($difEf, 2),
+                'dif_tarjeta' => $difTj === null ? null : round($difTj, 2), 'reconstruido' => $reconstruido,
+            ];
+            // Por cajero: la diferencia de un cierre se reparte a cada cajero que tuvo transacciones en él
+            foreach ($cajeros ?: [$c['responsable']] as $caj) {
+                $porResp[$caj] = $porResp[$caj] ?? ['nombre' => $caj, 'cierres' => 0, 'faltante' => 0, 'sobrante' => 0, 'con_diferencia' => 0];
+                $porResp[$caj]['cierres']++;
+                if ($dif < 0) { $porResp[$caj]['faltante'] += $dif; $porResp[$caj]['con_diferencia']++; }
+                if ($dif > 0) { $porResp[$caj]['sobrante'] += $dif; $porResp[$caj]['con_diferencia']++; }
+            }
+        }
+        $porResp = array_values($porResp);
+        usort($porResp, fn($a, $b) => $a['faltante'] <=> $b['faltante']);
+        echo json_encode(['success' => true, 'cierres' => $cierres, 'por_cajero' => $porResp]);
+        break;
+
+    // ------------------------------------------------------------- descuentos
+    case 'descuentos':
+        $fu = $usuarioFiltro ? " AND v.usuario_id = {$usuarioFiltro}" : '';
+        $sql = "SELECT u.id, u.nombre,
+                       COUNT(DISTINCT v.id_transaccion) AS ventas,
+                       COUNT(DISTINCT CASE WHEN dv.descuento_unitario > 0 THEN v.id_transaccion END) AS ventas_con_descuento,
+                       SUM(dv.cantidad * dv.precio_unitario) AS precio_lista,
+                       SUM(dv.cantidad * COALESCE(dv.descuento_unitario, 0)) AS descuento,
+                       SUM(dv.subtotal - dv.cantidad * {$costo}) AS ganancia
+                FROM ventas v
+                JOIN detalle_ventas dv ON dv.venta_id = v.id_transaccion
+                LEFT JOIN productos p ON p.id = dv.producto_id
+                JOIN usuarios u ON u.id = v.usuario_id
+                WHERE {$VENTA_VALIDA} AND DATE(v.fecha_venta) BETWEEN ? AND ? {$fe} {$fu}
+                GROUP BY u.id, u.nombre";
+        $st = $pdo->prepare($sql); $st->execute([$desde, $hasta]);
+        $resumen = [];
+        foreach ($st as $r) {
+            $lista = (float)$r['precio_lista'];
+            $resumen[] = [
+                'id' => (int)$r['id'], 'nombre' => $r['nombre'], 'ventas' => (int)$r['ventas'],
+                'ventas_con_descuento' => (int)$r['ventas_con_descuento'],
+                'precio_lista' => round($lista, 2), 'descuento' => round((float)$r['descuento'], 2),
+                'porcentaje' => $lista > 0 ? round($r['descuento'] / $lista * 100, 1) : 0,
+                'ganancia' => round((float)$r['ganancia'], 2),
+            ];
+        }
+        usort($resumen, fn($a, $b) => $b['porcentaje'] <=> $a['porcentaje']);
+
+        // Las ventas con más descuento del periodo
+        $sql = "SELECT v.id_transaccion, v.numero_factura, v.fecha_venta, v.cliente_nombre, u.nombre AS vendedor, v.total,
+                       SUM(dv.cantidad * COALESCE(dv.descuento_unitario, 0)) AS descuento,
+                       SUM(dv.cantidad * dv.precio_unitario) AS precio_lista
+                FROM ventas v
+                JOIN detalle_ventas dv ON dv.venta_id = v.id_transaccion
+                JOIN usuarios u ON u.id = v.usuario_id
+                WHERE {$VENTA_VALIDA} AND DATE(v.fecha_venta) BETWEEN ? AND ? {$fe} {$fu}
+                GROUP BY v.id_transaccion, v.numero_factura, v.fecha_venta, v.cliente_nombre, u.nombre, v.total
+                HAVING descuento > 0
+                ORDER BY descuento DESC LIMIT 15";
+        $st = $pdo->prepare($sql); $st->execute([$desde, $hasta]);
+        echo json_encode(['success' => true, 'resumen' => $resumen, 'top_ventas' => $st->fetchAll(PDO::FETCH_ASSOC)]);
+        break;
+
     // ---------------------------------------------------------------- puntaje
     case 'puntaje':
         $fp = filtroEmpresas('pe', $empresaIds, $multi) . ($usuarioFiltro ? " AND pe.usuario_id = {$usuarioFiltro}" : '');
